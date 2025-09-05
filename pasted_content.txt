@@ -1,0 +1,376 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { ChevronLeft, RotateCcw, Home, Check } from 'lucide-react';
+
+const PaintByNumbersGame = () => {
+  const [currentLevel, setCurrentLevel] = useState(null);
+  const [selectedColor, setSelectedColor] = useState(null);
+  const [paintedAreas, setPaintedAreas] = useState({});
+  const [completedLevels, setCompletedLevels] = useState([]);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [isGameFinished, setIsGameFinished] = useState(false);
+  const [isLevelLoading, setIsLevelLoading] = useState(false);
+  const [showLevelCompletedModal, setShowLevelCompletedModal] = useState(false);
+  const svgRef = useRef(null);
+
+  // Expanded color palette with more realistic and pastel colors
+  const colors = [
+    { id: 1, color: '#FFB6C1', name: 'Rosa Suave' },
+    { id: 2, color: '#ADD8E6', name: 'Azul Bebê' },
+    { id: 3, color: '#90EE90', name: 'Verde Menta' },
+    { id: 4, color: '#FFFACD', name: 'Amarelo Limão' },
+    { id: 5, color: '#FFD700', name: 'Amarelo Ouro' },
+    { id: 6, color: '#FFA07A', name: 'Salmão Claro' },
+    { id: 7, color: '#98FB98', name: 'Verde Claro' },
+    { id: 8, color: '#B0C4DE', name: 'Azul Cinzento' },
+    { id: 9, color: '#F08080', name: 'Vermelho Coral' },
+    { id: 10, color: '#DA70D6', name: 'Orquídea' },
+    { id: 11, color: '#BDB76B', name: 'Cáqui Escuro' },
+    { id: 12, color: '#E0FFFF', name: 'Ciano Claro' },
+    { id: 13, color: '#C0C0C0', name: 'Prata' },
+    { id: 14, color: '#CD853F', name: 'Marrom Claro' },
+    { id: 15, color: '#D2B48C', name: 'Bronzeado' },
+    { id: 16, color: '#FFE4B5', name: 'Pêssego' },
+    { id: 17, color: '#E6E6FA', name: 'Lavanda Clara' },
+    { id: 18, color: '#778899', name: 'Azul Ardósia' },
+    { id: 19, color: '#6A5ACD', name: 'Azul Ardósia' },
+    { id: 20, color: '#5F9EA0', name: 'Verde Caduco' },
+    { id: 21, color: '#D8BFD8', name: 'Roxo' },
+    { id: 22, color: '#4682B4', name: 'Aço Azul' },
+    { id: 23, color: '#F4A460', name: 'Castanho Claro' },
+    { id: 24, color: '#2E8B57', name: 'Verde do Mar' },
+    { id: 25, color: '#2F4F4F', name: 'Verde do Pântano' },
+  ];
+
+  const levels = [
+    {
+      id: 1,
+      name: 'Castelo Encantado',
+      svg: `
+        <svg width="400" height="400" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Sky -->
+          <path id="sky" d="M0 0H400V300H0V0Z" fill="#ADD8E6"/>
+          <!-- Castle body -->
+          <path id="castle-body" d="M100 150H300V300H100V150Z" fill="#F08080"/>
+          <!-- Castle towers -->
+          <path id="tower-left" d="M90 150L130 150L130 100L90 100L90 150Z" fill="#DA70D6"/>
+          <path id="tower-right" d="M270 150L310 150L310 100L270 100L270 150Z" fill="#DA70D6"/>
+          <!-- Tower tops -->
+          <path id="tower-top-left" d="M90 100L110 50L130 100L90 100Z" fill="#B0C4DE"/>
+          <path id="tower-top-right" d="M270 100L290 50L310 100L270 100Z" fill="#B0C4DE"/>
+          <!-- Castle door -->
+          <path id="door" d="M170 250H230V300H170V250Z" fill="#CD853F"/>
+          <!-- Windows -->
+          <path id="window-left" d="M120 200H140V220H120V200Z" fill="#FFEAA7"/>
+          <path id="window-right" d="M260 200H280V220H260V200Z" fill="#FFEAA7"/>
+          <!-- Numbers -->
+          <text x="200" y="225" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#000" text-anchor="middle" id="num-1">9</text>
+          <text x="110" y="125" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#000" text-anchor="middle" id="num-2">10</text>
+          <text x="290" y="125" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#000" text-anchor="middle" id="num-3">10</text>
+          <text x="110" y="80" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#000" text-anchor="middle" id="num-4">8</text>
+          <text x="290" y="80" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#000" text-anchor="middle" id="num-5">8</text>
+          <text x="200" y="275" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#000" text-anchor="middle" id="num-6">14</text>
+          <text x="130" y="215" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#000" text-anchor="middle" id="num-7">5</text>
+          <text x="270" y="215" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#000" text-anchor="middle" id="num-8">5</text>
+        </svg>
+      `,
+      areas: [
+        { id: 'sky', correct: 2 },
+        { id: 'castle-body', correct: 9 },
+        { id: 'tower-left', correct: 10 },
+        { id: 'tower-right', correct: 10 },
+        { id: 'tower-top-left', correct: 8 },
+        { id: 'tower-top-right', correct: 8 },
+        { id: 'door', correct: 14 },
+        { id: 'window-left', correct: 5 },
+        { id: 'window-right', correct: 5 },
+      ]
+    },
+    {
+      id: 2,
+      name: 'Floresta Mágica',
+      svg: `
+        <svg width="400" height="400" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Trees -->
+          <path id="tree-1" d="M50 300L100 200L150 300Z" fill="#90EE90"/>
+          <path id="tree-2" d="M250 300L300 200L350 300Z" fill="#90EE90"/>
+          <path id="tree-3" d="M150 250L200 150L250 250Z" fill="#90EE90"/>
+          <!-- Tree trunks -->
+          <rect id="trunk-1" x="90" y="300" width="20" height="50" fill="#CD853F"/>
+          <rect id="trunk-2" x="290" y="300" width="20" height="50" fill="#CD853F"/>
+          <rect id="trunk-3" x="190" y="250" width="20" height="50" fill="#CD853F"/>
+          <!-- Mushrooms -->
+          <path id="mushroom-cap-1" d="M100 350C100 330 120 330 120 350L100 350Z" fill="#F08080"/>
+          <rect id="mushroom-stem-1" x="105" y="350" width="10" height="20" fill="#FFFACD"/>
+          <path id="mushroom-cap-2" d="M300 350C300 330 320 330 320 350L300 350Z" fill="#F08080"/>
+          <rect id="mushroom-stem-2" x="305" y="350" width="10" height="20" fill="#FFFACD"/>
+          <!-- Sky and grass -->
+          <rect x="0" y="0" width="400" height="200" fill="#ADD8E6"/>
+          <rect x="0" y="300" width="400" height="100" fill="#2E8B57"/>
+          <!-- Numbers -->
+          <text x="100" y="250" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#000" text-anchor="middle" id="num-1">3</text>
+          <text x="300" y="250" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#000" text-anchor="middle" id="num-2">3</text>
+          <text x="200" y="200" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#000" text-anchor="middle" id="num-3">3</text>
+          <text x="100" y="325" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#000" text-anchor="middle" id="num-4">14</text>
+          <text x="300" y="325" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#000" text-anchor="middle" id="num-5">14</text>
+          <text x="200" y="275" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#000" text-anchor="middle" id="num-6">14</text>
+          <text x="110" y="340" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#000" text-anchor="middle" id="num-7">9</text>
+          <text x="310" y="340" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#000" text-anchor="middle" id="num-8">9</text>
+          <text x="110" y="360" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#000" text-anchor="middle" id="num-9">4</text>
+          <text x="310" y="360" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#000" text-anchor="middle" id="num-10">4</text>
+        </svg>
+      `,
+      areas: [
+        { id: 'tree-1', correct: 3 },
+        { id: 'tree-2', correct: 3 },
+        { id: 'tree-3', correct: 3 },
+        { id: 'trunk-1', correct: 14 },
+        { id: 'trunk-2', correct: 14 },
+        { id: 'trunk-3', correct: 14 },
+        { id: 'mushroom-cap-1', correct: 9 },
+        { id: 'mushroom-stem-1', correct: 4 },
+        { id: 'mushroom-cap-2', correct: 9 },
+        { id: 'mushroom-stem-2', correct: 4 },
+      ]
+    }
+  ];
+
+  useEffect(() => {
+    const handleResize = () => {
+      const svg = svgRef.current;
+      if (svg) {
+        const parent = svg.parentElement;
+        const width = parent.offsetWidth;
+        svg.setAttribute('width', width);
+        svg.setAttribute('height', width);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    handleResize(); // Initial resize
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    // Check if the current level is finished
+    if (currentLevel) {
+      const currentLevelData = levels.find(l => l.id === currentLevel);
+      if (currentLevelData && Object.keys(paintedAreas).length === currentLevelData.areas.length) {
+        setIsGameFinished(true);
+        setShowLevelCompletedModal(true);
+        // Add current level to completed levels
+        if (!completedLevels.includes(currentLevel)) {
+          setCompletedLevels([...completedLevels, currentLevel]);
+        }
+      } else {
+        setIsGameFinished(false);
+      }
+    }
+  }, [paintedAreas, currentLevel, completedLevels, levels]);
+
+  const handleAreaClick = (areaId, correctColorId) => {
+    if (selectedColor === null) {
+      // alert("Selecione uma cor primeiro!");
+      return;
+    }
+
+    if (selectedColor === correctColorId) {
+      setPaintedAreas(prev => ({
+        ...prev,
+        [areaId]: selectedColor
+      }));
+    } else {
+      // alert("Cor errada. Tente novamente!");
+    }
+  };
+
+  const resetLevel = () => {
+    setPaintedAreas({});
+    setSelectedColor(null);
+    setIsGameFinished(false);
+    setShowConfetti(false);
+  };
+
+  const handleSvgClick = (e) => {
+    if (e.target.tagName.toLowerCase() === 'path' || e.target.tagName.toLowerCase() === 'rect') {
+      const areaId = e.target.id;
+      if (areaId) {
+        const currentLevelData = levels.find(l => l.id === currentLevel);
+        const area = currentLevelData?.areas.find(a => a.id === areaId);
+        if (area) {
+          handleAreaClick(area.id, area.correct);
+        }
+      }
+    }
+  };
+
+  const onSvgLoaded = () => {
+    setIsLevelLoading(false);
+    const svgElement = svgRef.current;
+    if (svgElement) {
+      svgElement.querySelectorAll('path, rect').forEach(element => {
+        const areaId = element.id;
+        if (areaId) {
+          const area = levels.find(l => l.id === currentLevel)?.areas.find(a => a.id === areaId);
+          if (area) {
+            // Apply initial colors or reset colors
+            if (paintedAreas[areaId]) {
+              element.style.fill = colors.find(c => c.id === paintedAreas[areaId])?.color;
+            } else {
+              element.style.fill = '#F3F4F6';
+            }
+          }
+        }
+      });
+      svgElement.addEventListener('click', handleSvgClick);
+    }
+  };
+
+  const handleSelectLevel = (levelId) => {
+    setIsLevelLoading(true);
+    setCurrentLevel(levelId);
+    setPaintedAreas({});
+    setSelectedColor(null);
+    setIsGameFinished(false);
+    setShowConfetti(false);
+    setShowLevelCompletedModal(false);
+  };
+
+  const handleBackToMenu = () => {
+    setCurrentLevel(null);
+    setShowConfetti(false);
+  };
+
+  const closeModal = () => {
+    setShowLevelCompletedModal(false);
+    setShowConfetti(false);
+  };
+
+  if (currentLevel === null) {
+    return (
+      <div className="bg-gradient-to-br from-indigo-200 to-purple-300 min-h-screen flex flex-col items-center justify-center p-4 text-gray-800 font-sans">
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-center mb-8 drop-shadow-lg">
+          Colorindo Mágico
+        </h1>
+        <p className="text-lg sm:text-xl text-center mb-12 max-w-xl">
+          Escolha um desenho para começar a colorir!
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 w-full max-w-4xl">
+          {levels.map(level => (
+            <div
+              key={level.id}
+              onClick={() => handleSelectLevel(level.id)}
+              className="bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 p-6 flex flex-col items-center justify-center cursor-pointer transform hover:scale-105 relative overflow-hidden group"
+            >
+              <h2 className="text-2xl font-bold mb-4 text-center">{level.name}</h2>
+              <div
+                className="w-full h-48 bg-gray-200 rounded-lg flex items-center justify-center overflow-hidden"
+                dangerouslySetInnerHTML={{ __html: level.svg }}
+                style={{ filter: 'grayscale(100%)' }}
+              />
+              <div className="mt-4 text-center">
+                {completedLevels.includes(level.id) ? (
+                  <div className="flex items-center justify-center text-green-500 font-bold text-lg">
+                    <Check className="mr-2" size={20} />
+                    Completo!
+                  </div>
+                ) : (
+                  <div className="text-gray-500 font-medium">
+                    Ainda não concluído
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const currentLevelData = levels.find(l => l.id === currentLevel);
+
+  return (
+    <div className="bg-gradient-to-br from-indigo-200 to-purple-300 min-h-screen flex flex-col items-center justify-between p-4 sm:p-6 text-gray-800 font-sans relative">
+      <div className="absolute top-4 left-4 flex gap-2 z-10">
+        <button
+          onClick={handleBackToMenu}
+          className="p-3 bg-white rounded-full shadow-lg hover:bg-gray-100 transition-colors duration-200"
+          title="Voltar ao menu"
+        >
+          <Home size={24} />
+        </button>
+        <button
+          onClick={resetLevel}
+          className="p-3 bg-white rounded-full shadow-lg hover:bg-gray-100 transition-colors duration-200"
+          title="Reiniciar nível"
+        >
+          <RotateCcw size={24} />
+        </button>
+      </div>
+
+      <div className="flex flex-col items-center w-full max-w-4xl px-4 pt-20 pb-8 sm:pt-24 sm:pb-12">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-center mb-6 drop-shadow-lg">
+          {currentLevelData?.name}
+        </h1>
+        
+        <div className="relative w-full aspect-square max-w-[400px] bg-white rounded-2xl shadow-2xl p-4 sm:p-6 mb-6 overflow-hidden flex items-center justify-center">
+          {isLevelLoading ? (
+            <div className="text-xl font-semibold animate-pulse">Carregando desenho...</div>
+          ) : (
+            <div
+              className="w-full h-full"
+              ref={svgRef}
+              dangerouslySetInnerHTML={{ __html: currentLevelData.svg }}
+              onLoad={onSvgLoaded}
+            />
+          )}
+        </div>
+
+        <div className="w-full max-w-2xl px-2 py-4 bg-white rounded-2xl shadow-xl">
+          <h2 className="text-lg font-bold text-center mb-2">Paleta de Cores</h2>
+          <div className="flex justify-center flex-wrap gap-2">
+            {currentLevelData?.areas.map(area => {
+              const colorData = colors.find(c => c.id === area.correct);
+              const isPainted = paintedAreas[area.id] !== undefined;
+              return (
+                <button
+                  key={area.id}
+                  onClick={() => setSelectedColor(area.correct)}
+                  className={`relative w-12 h-12 rounded-full border-2 transition-all transform duration-200
+                    ${selectedColor === area.correct ? 'border-gray-800 scale-110 shadow-md' : 'border-gray-300'}
+                    ${isPainted ? 'opacity-50 pointer-events-none' : ''}`}
+                  style={{ backgroundColor: colorData?.color }}
+                  title={colorData?.name}
+                >
+                  <span className={`absolute inset-0 flex items-center justify-center font-bold text-sm drop-shadow-sm
+                    ${isPainted ? 'text-gray-600' : 'text-white'}`}>{area.correct}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      
+      {showLevelCompletedModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-8 sm:p-12 text-center shadow-2xl transform scale-100 animate-fade-in relative">
+            <h2 className="text-4xl sm:text-5xl font-extrabold text-green-600 mb-4 animate-bounce-in">
+              Parabéns!
+            </h2>
+            <p className="text-xl sm:text-2xl font-semibold text-gray-700 mb-6">
+              Você completou o desenho!
+            </p>
+            <button
+              onClick={closeModal}
+              className="px-6 py-3 bg-green-500 text-white font-bold rounded-full shadow-lg hover:bg-green-600 transition-colors duration-300 transform hover:scale-105"
+            >
+              Continuar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default PaintByNumbersGame;
